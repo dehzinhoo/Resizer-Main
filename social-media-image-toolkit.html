@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Social Media Image Toolkit</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:1100px;margin:auto;padding:20px}
+.card{border:1px solid #ddd;border-radius:10px;padding:15px;margin-bottom:15px}
+label{display:block;margin-top:10px}
+input,select,button{padding:10px;width:100%;box-sizing:border-box}
+button{cursor:pointer;margin-top:10px}
+canvas{max-width:100%;border:1px solid #ccc;border-radius:8px;margin-top:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<h1>📷 Social Media Image Toolkit</h1>
+<p>Resize, crop, compress and export for social media.</p>
+
+<div class="grid">
+
+<div class="card">
+<h3>Upload</h3>
+
+<input type="file" id="upload" accept="image/*">
+
+<label>Preset</label>
+<select id="preset">
+<option value="">Custom</option>
+<option value="instagram_feed">Instagram Feed (1080x1080)</option>
+<option value="instagram_story">Instagram Story (1080x1920)</option>
+<option value="instagram_reel">Instagram Reel (1080x1920)</option>
+<option value="bluesky">Bluesky (2000x1125)</option>
+<option value="discord">Discord Preview (1200x675)</option>
+<option value="patreon">Patreon Preview (1600x900)</option>
+<option value="telegram">Telegram (1280x720)</option>
+<option value="twitter">X/Twitter (1600x900)</option>
+<option value="youtube_thumb">YouTube Thumbnail (1280x720)</option>
+</select>
+
+<label>Largura</label>
+<input type="number" id="width">
+
+<label>Altura</label>
+<input type="number" id="height">
+
+<label>Formato</label>
+<select id="format">
+<option value="image/jpeg">JPG</option>
+<option value="image/png">PNG</option>
+<option value="image/webp">WEBP</option>
+</select>
+
+<label>Qualidade (%)</label>
+<input type="range" min="10" max="100" value="85" id="quality">
+<div id="qualityText">85%</div>
+
+<label>Nome do arquivo</label>
+<input type="text" id="filename" value="export">
+
+<button id="resizeBtn">Gerar</button>
+<button id="downloadBtn" style="display:none">Baixar</button>
+
+</div>
+
+<div class="card">
+<h3>Preview</h3>
+<canvas id="canvas"></canvas>
+<div id="info"></div>
+</div>
+
+</div>
+
+<script>
+const presets={
+instagram_feed:[1080,1080],
+instagram_story:[1080,1920],
+instagram_reel:[1080,1920],
+bluesky:[2000,1125],
+discord:[1200,675],
+patreon:[1600,900],
+telegram:[1280,720],
+twitter:[1600,900],
+youtube_thumb:[1280,720]
+};
+
+const upload=document.getElementById("upload");
+const preset=document.getElementById("preset");
+const widthInput=document.getElementById("width");
+const heightInput=document.getElementById("height");
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+const quality=document.getElementById("quality");
+const qualityText=document.getElementById("qualityText");
+const format=document.getElementById("format");
+const info=document.getElementById("info");
+
+let img=new Image();
+
+quality.addEventListener("input",()=>{
+ qualityText.innerText=quality.value+"%";
+});
+
+preset.addEventListener("change",()=>{
+ if(!preset.value) return;
+ widthInput.value=presets[preset.value][0];
+ heightInput.value=presets[preset.value][1];
+});
+
+upload.addEventListener("change",(e)=>{
+ const file=e.target.files[0];
+ if(!file) return;
+
+ const reader=new FileReader();
+
+ reader.onload=(ev)=>{
+   img.onload=()=>{
+     canvas.width=img.width;
+     canvas.height=img.height;
+     ctx.drawImage(img,0,0);
+   };
+   img.src=ev.target.result;
+ };
+
+ reader.readAsDataURL(file);
+});
+
+document.getElementById("resizeBtn").addEventListener("click",()=>{
+
+ if(!img.src){
+   alert("Selecione uma imagem");
+   return;
+ }
+
+ const w=parseInt(widthInput.value);
+ const h=parseInt(heightInput.value);
+
+ if(!w||!h){
+   alert("Informe largura e altura");
+   return;
+ }
+
+ canvas.width=w;
+ canvas.height=h;
+
+ ctx.clearRect(0,0,w,h);
+
+ const scale=Math.max(
+   w/img.width,
+   h/img.height
+ );
+
+ const x=(w-img.width*scale)/2;
+ const y=(h-img.height*scale)/2;
+
+ ctx.drawImage(
+   img,
+   x,
+   y,
+   img.width*scale,
+   img.height*scale
+ );
+
+ const data=canvas.toDataURL(
+   format.value,
+   quality.value/100
+ );
+
+ const sizeKB=Math.round(
+   (data.length*3/4)/1024
+ );
+
+ info.innerHTML=`
+   <p><b>Resolução:</b> ${w}x${h}</p>
+   <p><b>Tamanho estimado:</b> ${sizeKB} KB</p>
+ `;
+
+ document.getElementById("downloadBtn").style.display="block";
+});
+
+document.getElementById("downloadBtn").addEventListener("click",()=>{
+
+ const ext=format.value.split("/")[1];
+
+ const link=document.createElement("a");
+
+ link.download=document.getElementById("filename").value+"."+ext;
+
+ link.href=canvas.toDataURL(
+   format.value,
+   quality.value/100
+ );
+
+ link.click();
+});
+</script>
+
+</body>
+</html>
